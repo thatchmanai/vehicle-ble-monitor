@@ -13,7 +13,7 @@ protocol was being figured out.
 
 > **Start with the story, if you like:** an earlier, shorter write-up
 > of the protocol work was published as a gist —
-> [Reading Leagend vehicle BLE monitors from a Mac](https://gist.github.com/thatchmanai/f29d40175eebf762ba49363474eb73ef) —
+> [Reading Leagend vehicle BLE monitors from a Mac](https://gist.github.com/thatchmanai/04fcc4c5aa8eed6302a7065531f9e670) —
 > and is also kept here as
 > [`docs/original-gist-writeup.md`](docs/original-gist-writeup.md).
 > This repo goes further: it adds the stored-history decode, the

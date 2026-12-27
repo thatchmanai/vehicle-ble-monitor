@@ -139,7 +139,7 @@ Two checks: (1) mined the Host blewatch log — 47 continuous minutes: the only 
 
 ## Gist decision (Nov 30, 2026)
 
-The Leagend gist (f29d40175eebf762ba49363474eb73ef) is NOT to be updated with the interim via-Nano result. Hold until a decoded live BM200 reading lands (expected after the Nano placement move), then revise once with the complete story, Copilot before-review per the standing gist rule.
+The Leagend gist [originally published Nov 29, 2026; since republished fresh as a new gist on Dec 26, 2026 as 04fcc4c5aa8eed6302a7065531f9e670, with no prior revision history; original ID retired] is NOT to be updated with the interim via-Nano result. Hold until a decoded live BM200 reading lands (expected after the Nano placement move), then revise once with the complete story, Copilot before-review per the standing gist rule.
 
 **SUPERSEDED Nov 30, 2026:** the decoded BM200 reading landed (12.53 V / 83% / 6–7 °C via the ESPHome proxy path), the operator gave the publish go in a side chat, and the gist update was PUBLISHED the same day — now 9 files, read-back verified byte-identical, reviewer stack (ruff → Copilot → Antigravity) + outward scan PASS. Record: ~/workspace/bs400-probe/gist/copilot-review-2026-11-30-update.md.
 
@@ -229,7 +229,7 @@ BLE watcher displaced during the polls, recovered by 2:10 PM ET, BM200
 still heard at -82/-84 dBm.
 
 ## GIST UPDATE PUBLISHED (Nov 30, 2026, 3:32 PM ET, operator's go)
-The Nov 29 gist (f29d40175eebf762ba49363474eb73ef) updated once, per
+The Nov 29 gist [since republished fresh on Dec 26, 2026 as 04fcc4c5aa8eed6302a7065531f9e670, with no prior revision history; original ID retired] updated once, per
 the operator's hold-until-the-read-lands decision: revised write-up (new §5
 ESPHome proxy path + CCCD trap, updated verified-live claims, §6
 note, and a corrected BM6 key hex — the original table was truncated

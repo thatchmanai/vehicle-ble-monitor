@@ -1,0 +1,107 @@
+# ESPHome Bluetooth proxy for the M5Stack NanoC6 (ESP32-C6FH4, 4 MB flash).
+#
+# This is the NO-ENCRYPTION variant (nanoc6-ble-proxy-noenc.yaml), deployed
+# live Nov 25, 2026. The ESPHome API runs without an encryption key on this
+# variant — see the inline note at the `api:` block below for why, and for
+# the exposure tradeoff. The encrypted variant (nanoc6-ble-proxy.yaml)
+# remains the default for future proxies.
+#
+# Purpose: park this in any room a diffuser sits in that is out of Bluetooth
+# range of a Mac. It relays BLE advertisements and active GATT connections
+# over Wi-Fi to Home Assistant, where the Scent Assistant integration
+# speaks each diffuser's protocol. One proxy serves several diffusers in
+# its area (connect-on-demand; 3 connection slots — the C6 is single-core
+# with 512 KB RAM and shares one antenna between Wi-Fi and BLE, so it
+# gets 3 slots, not the Atom Lite proxy's 5).
+#
+# Board notes (from working community NanoC6 configs): ESPHome has no
+# first-class m5stack-nanoc6 board entry for this use — the recognised
+# board name is esp32-c6-devkitc-1 with variant esp32c6, ESP-IDF only.
+#
+# Flash (first time, over USB-C — see flash-nanoc6.command in this folder's
+# staging copy):
+#   1. Put Wi-Fi credentials and the OTA / fallback-AP passwords in
+#      secrets.yaml (see secrets.example.yaml; the flash script creates it
+#      on the flashing Mac and it never leaves that Mac). No API encryption
+#      key is used by this variant.
+#   2. esphome run nanoc6-ble-proxy-noenc.yaml
+#   3. Later updates go over the air (OTA).
+
+esphome:
+  name: scent-ble-proxy-c6
+  friendly_name: Scent BLE Proxy C6
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESPTOOLPY_FLASHSIZE_4MB: y
+
+logger:
+
+api:
+  # NO API encryption on this variant — deliberate tradeoff, the operator's decision Nov 25, 2026.
+  # Reason: Home Assistant on the Muse VM has no secure path for the owner to enter
+  # an ESPHome API key into a config flow (gap reported to the Muse team Nov 25, 2026),
+  # so the choice was this or no HA integration at all. Exposure is LAN-only: any device
+  # already on the home Wi-Fi can connect to this proxy's API. OTA stays password-gated.
+  # The encrypted variant (nanoc6-ble-proxy.yaml) remains the default for future proxies.
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  ap:
+    ssid: "Scent BLE Proxy C6 Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+bluetooth_proxy:
+  active: true
+  cache_services: true
+  connection_slots: 3
+
+# Identify LED (added 2026-12-16 at the operator's direction, first ships in the
+# ESPHome 2026.11.3 build): the NanoC6's onboard WS2812 RGB LED, data on
+# GPIO20, powered only while GPIO19 is high (M5Stack pin map). Exposed so
+# the board can be blinked on command to identify it physically.
+power_supply:
+  - id: rgb_pwr
+    pin: GPIO19
+    enable_time: 5ms
+    keep_on_time: 10ms
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: identify_led
+    name: "Identify LED"
+    rgb_order: GRB
+    pin: GPIO20
+    num_leds: 1
+    chipset: ws2812
+    power_supply: rgb_pwr
+    entity_category: diagnostic
+    effects:
+      - strobe:
+          name: "Identify Blink"
+          colors:
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 0%
+              blue: 0%
+              duration: 500ms
+            - state: false
+              duration: 500ms

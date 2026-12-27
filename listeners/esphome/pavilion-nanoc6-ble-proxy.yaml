@@ -1,0 +1,118 @@
+# ESPHome Bluetooth proxy for the SECOND M5Stack NanoC6 (ESP32-C6FH4,
+# 4 MB flash) — the PAVILION proxy. Prepped Dec 6, 2026 at the
+# operator's direction; first flash over USB-C on the Mac 2 (see
+# flash-pavilion-nanoc6.command in this folder's staging copy).
+#
+# Purpose: live outdoors at the pavilion (hot tub / Scentiment Mini 2
+# area) as a MULTIPURPOSE Bluetooth proxy — BLE advertisement query,
+# Scentiment / scent-device control, and car Bluetooth power-monitor
+# sensing for whichever BLE devices are in its range. One proxy serves
+# several devices in its area (connect-on-demand; 3 connection slots —
+# the C6 is single-core with 512 KB RAM and shares one antenna between
+# Wi-Fi and BLE, so it gets 3 slots, not the Atom Lite proxy's 5).
+#
+# RESILIENCY / ARCHITECTURE (design rule, Dec 6, 2026): the
+# primary path is a proxy for a host client (today: scripts on
+# the Host speaking the ESPHome API via aioesphomeapi, the pattern proven
+# with the first Nano) tells this board when to open a GATT connection
+# and speaks each device's protocol itself. THE BOARD HOLDS NO DEVICE
+# LOGIC: it stores no schedules, no device state, and no control rules,
+# so it cannot run any device on its own if the host or the internet
+# is down — that is the accepted, named trade-off of the multipurpose
+# proxy design (contrast the BedJet Atom, which holds its logic
+# on-board). Its own failure modes are self-healing where the firmware
+# allows: it rejoins YOUR_WIFI_SSID automatically after power or router
+# loss, and needs no host present to keep scanning advertisements.
+#
+# HARDENING for outdoor placement (differs from the first Nano on
+# purpose): (a) the ESPHome API is ENCRYPTED — the key is a dedicated
+# per-device secret (pavilion_api_encryption_key) generated on the
+# flashing Mac and stored only in that Mac's build-folder secrets.yaml;
+# (b) OTA stays password-gated; (c) there is NO fallback access point
+# and NO captive portal in this build — if it cannot join YOUR_WIFI_SSID it
+# simply keeps retrying, and it never broadcasts its own SSID at the
+# pavilion.
+#
+# Board notes (from working community NanoC6 configs): ESPHome has no
+# first-class m5stack-nanoc6 board entry for this use — the recognised
+# board name is esp32-c6-devkitc-1 with variant esp32c6, ESP-IDF only.
+#
+# Flash (first time, over USB-C — see flash-pavilion-nanoc6.command):
+#   1. Wi-Fi + OTA secrets are reused from the existing Mac 2 build
+#      folder's secrets.yaml (~/scent-ble-proxy-build/ — it never
+#      leaves that Mac); the flash script appends a freshly generated
+#      pavilion_api_encryption_key there if one is not present yet.
+#   2. esphome run pavilion-nanoc6-ble-proxy.yaml
+#   3. Later updates go over the air (OTA, password-gated).
+
+esphome:
+  name: pavilion-ble-proxy-c6
+  friendly_name: Pavilion BLE Proxy C6
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESPTOOLPY_FLASHSIZE_4MB: y
+
+logger:
+
+api:
+  encryption:
+    key: !secret pavilion_api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  # No `ap:` block and no captive_portal on purpose — see the hardening
+  # note in the header. This board never broadcasts a fallback SSID.
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+bluetooth_proxy:
+  active: true
+  cache_services: true
+  connection_slots: 3
+
+# Identify LED (added 2026-12-16 at the operator's direction, first ships in the
+# ESPHome 2026.11.3 build): the NanoC6's onboard WS2812 RGB LED, data on
+# GPIO20, powered only while GPIO19 is high (M5Stack pin map). Exposed so
+# the board can be blinked on command to identify it physically.
+power_supply:
+  - id: rgb_pwr
+    pin: GPIO19
+    enable_time: 5ms
+    keep_on_time: 10ms
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: identify_led
+    name: "Identify LED"
+    rgb_order: GRB
+    pin: GPIO20
+    num_leds: 1
+    chipset: ws2812
+    power_supply: rgb_pwr
+    entity_category: diagnostic
+    effects:
+      - strobe:
+          name: "Identify Blink"
+          colors:
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 0%
+              blue: 0%
+              duration: 500ms
+            - state: false
+              duration: 500ms

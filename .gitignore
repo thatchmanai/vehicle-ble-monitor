@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.bin
+data/
+*.jsonl
+.pavilion_psk
+secrets.yaml
+*.apk
+build/
+readings.jsonl
+*-state.json
+.ruff_cache/
